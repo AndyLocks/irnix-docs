@@ -16,6 +16,10 @@
 - [Strict Classification](./strict_classification.md)
 - [Working with Links](./work_with_links.md)
 
+# Commands
+
+- [`methods`](./commands/methods.md)
+
 # Examples
 
 - [Logger](./examples/logger.md)

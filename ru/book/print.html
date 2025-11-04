@@ -540,6 +540,114 @@ ln -s script.sh method
 └── self -&gt; .
 </code></pre>
 <p>Таким образом мы превращаем namespace в объект <code>self</code> и не оставляем метод <code>method</code> сиротой без объекта. Если попытаться просто вызвать метод (<code>irnix e method</code>), то <strong>Irnix</strong> выведет сообщение об ошибке.</p>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="Команда-methods"><a class="header" href="#Команда-methods">Команда <code>methods</code></a></h1>
+<p>Эта команда выводит список доступных методов, учитывая ссылки.</p>
+<pre><code class="language-bash">irnix e methods
+</code></pre>
+<pre><code>self.logm.log
+self.__logger__.logm.log
+self.waybar.reload
+self.headphones.disconnect
+self.headphones.connect
+self.build
+logm.log
+__logger__.log
+waybar.reload
+headphones.disconnect
+headphones.connect
+</code></pre>
+<p>В этом случае <code>self</code> это ссылка на текущий namespace.</p>
+<hr />
+<p>Эта команда позволяет создавать очень мощные вещи. Например, давайте добавим метод <code>build</code> прямо в namespace, а также ссылку <code>self</code> на этот же namespace:</p>
+<pre><code class="language-bash">cd ~/.local/share/irnix
+ln -s . self
+</code></pre>
+<pre><code>~/.local/share/irnix
+├── build
+└── self -&gt; .
+</code></pre>
+<p>Также создадим директорию <code>.build</code> в namespace:</p>
+<pre><code class="language-bash">mkdir ~/.local/share/irnix/.build
+</code></pre>
+<p>Содержимое <code>build</code>:</p>
+<pre><code class="language-bash">#!/bin/bash
+
+DIR=$HOME/.local/share/irnix/.build/
+
+for method in `irnix methods`; do
+  printf "#!/bin/bash\nirnix e $method -- \$*" &gt; "$DIR$method"
+  chmod +x "$DIR$method"
+done
+</code></pre>
+<p>Как видите, наш метод <code>build</code> создает скрипты вида:</p>
+<pre><code class="language-bash">#!/bin/bash
+
+irnix e object.method -- $*
+</code></pre>
+<p>..с названиями, что соответствуют методам, а также выдает права на исполнение. Каждый скрипт вызывает внутри себя <strong>Irnix</strong>, передавая аргументы. Если добавить этот путь в <code>PATH</code> (например в файле <code>.bashrc</code> или <code>.zshenv</code>):</p>
+<pre><code class="language-bash">export PATH="$HOME/.local/share/irnix/.build:$PATH"
+</code></pre>
+<p>...и запустить метод <code>build</code>:</p>
+<pre><code class="language-bash">irnix e self.build
+</code></pre>
+<p>...то мы сможем вызывать методы прямо в терминале, без того чтобы писать каждый раз <code>irnix e</code>!</p>
+<p>Мы также можем добавить контракт для метода <code>build</code>, для безопасности:</p>
+<pre><code>~/.local/share/irnix
+├── .self
+├── build
+└── self -&gt; .
+</code></pre>
+<p><code>.self</code>:</p>
+<pre><code>build:
+</code></pre>
+<p>В итоге мы получаем возможность легко вызывать наши методы, что расположены в <code>.build</code>:</p>
+<pre><code>~/.local/share/irnix
+├── .build
+│   ├── __logger__.log
+│   ├── headphones.connect
+│   ├── headphones.disconnect
+│   ├── logm.log
+│   ├── self.__logger__.logm.log
+│   ├── self.build
+│   ├── self.headphones.connect
+│   ├── self.headphones.disconnect
+│   ├── self.logm.log
+│   ├── self.waybar.reload
+│   └── waybar.reload
+├── .self
+├── __logger__
+│   ├── .self
+│   └── logm -&gt; ../logm
+├── build
+├── headphones
+│   ├── .self
+│   ├── connect
+│   └── disconnect
+├── logm
+│   ├── .self
+│   └── log -&gt; /bin/logm
+├── self -&gt; .
+└── waybar
+    ├── .self
+    └── reload
+</code></pre>
+<p>Мы также можем доработать наш скрипт, и очищать папку перед созданием скриптов:</p>
+<pre><code class="language-bash">#!/bin/bash
+
+DIR=$HOME/.local/share/irnix/.build/
+
+rm $DIR*
+
+for method in `irnix methods`; do
+  printf "#!/bin/bash\nirnix e $method -- \$*" &gt; "$DIR$method"
+  chmod +x "$DIR$method"
+done
+</code></pre>
+<hr />
+<p>После этого всего методы можно будет использовать, например так:</p>
+<pre><code class="language-bash">echo message | __logger__.log warn
+</code></pre>
+<p>Такой способ делает вызов короче, при этом неявно используя <strong>Irnix</strong> под капотом.</p>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="Логгер"><a class="header" href="#Логгер">Логгер</a></h1>
 <p>В этом примере мы создадим логгер внутри нашей системы, что форматирует сообщения, добавляя к нему время и уровень</p>
 <p>Давайте создадим интерфейс <code>__logger__</code> с простым методом <code>log</code>:</p>
@@ -606,6 +714,22 @@ echo "$(date +%s): $(&lt;/dev/stdin)"
 
         </div>
 
+        <!-- Livereload script (if served using the cli tool) -->
+        <script>
+            const wsProtocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsAddress = wsProtocol + "//" + location.host + "/" + "__livereload";
+            const socket = new WebSocket(wsAddress);
+            socket.onmessage = function (event) {
+                if (event.data === "reload") {
+                    socket.close();
+                    location.reload();
+                }
+            };
+
+            window.onbeforeunload = function() {
+                socket.close();
+            }
+        </script>
 
 
 

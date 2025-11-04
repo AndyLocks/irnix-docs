@@ -16,6 +16,10 @@
 - [Строгая классификация](./strict_classification.md)
 - [Работа с ссылками](./work_with_links.md)
 
+# Команды
+
+- [`methods`](./commands/methods.md)
+
 # Примеры
 
 - [Логгер](./examples/logger.md)
